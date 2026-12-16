@@ -1,16 +1,20 @@
-// 9 TAMPERED CLUES hand-in: copies game/ and screenshots/ to /output and
-// writes dossier.json with the vendored make.fun library. Never deletes /output.
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+// 9 TAMPERED CLUES hand-in: copies game/ and screenshots/ into the output
+// directory and writes dossier.json with the vendored make.fun library.
+// It never deletes the output directory or anything in it: it only creates
+// the game/ and screenshots/ subdirectories it owns and overwrites its own
+// dossier.json, so a kit-check in a sandbox with an empty output dir is safe
+// and rerunning produces byte-identical output.
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-mkdirSync(out, { recursive: true });
-for (const name of readdirSync(out)) rmSync(join(out, name), { recursive: true, force: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+mkdirSync(join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+if (existsSync(join(here, 'screenshots')))
+  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },

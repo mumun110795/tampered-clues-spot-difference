@@ -1,29 +1,55 @@
-import { CASES, CHANGES } from './cases.js';
-import { scoreReceipt, WRONG_CLICK_CREDIBILITY } from './credibility.js';
+import { CASES } from './cases.js';
+import { CREDIBILITY_START, WRONG_CLICK_CREDIBILITY } from './credibility.js';
 import { spendUvHint } from './uv-hint.js';
-import { albumLine, caseMapLine } from './suspect-album.js';
 import { bindInput } from './input.js';
-import { drawBoard } from './render.js';
-const state={caseId:1,changes:CHANGES,found:new Set(),credibility:86,combo:0,comboPeak:0,uv:2,hintsUsed:0,wrong:0,seconds:161,lens:{x:0.75,y:0.6},unlocked:3};
+import { drawBoard, PANEL } from './render.js';
+const state={caseId:1,changes:CASES[0].changes,found:new Set(),
+  credibility:CREDIBILITY_START,combo:0,comboPeak:0,uv:2,hintsUsed:0,wrong:0,
+  seconds:180,lens:{x:.30,y:.72},unlocked:0,screen:'play',uvTarget:null};
 const img=new Image(); img.src='assets/evidence-room.jpg';
 const canvas=document.getElementById('board'), ctx=canvas.getContext('2d');
-function hud(){
-  const left=7-state.found.size, mm=String(Math.floor(state.seconds/60)).padStart(2,'0'), ss=String(state.seconds%60).padStart(2,'0');
-  document.getElementById('hud').textContent=
-   `9 TAMPERED CLUES - 9 CASES, 7 CHANGES EACH | CASE ${state.caseId}/9 ${CASES[state.caseId-1].name} | FOUND ${state.found.size}/7 | ${left} LEFT | ${mm}:${ss} | CREDIBILITY ${state.credibility}% | COMBO x${state.combo} | UV HINT x${state.uv}`;
-  document.getElementById('strip').textContent=
-   `${albumLine(state.unlocked)} | ${caseMapLine(state.caseId)} | KEYS: ARROWS MOVE, ENTER MARK, H UV HINT | WRONG CLICK ${WRONG_CLICK_CREDIBILITY}% CREDIBILITY`+
-   (left===0?` | RECEIPT ${JSON.stringify(scoreReceipt(7,state.comboPeak,state.seconds,state.wrong,state.hintsUsed))}`:'');
-}
+const draw=()=>drawBoard(ctx,img,state);
+function loadCase(id){ state.caseId=id; state.changes=CASES[id-1].changes;
+  state.found=new Set(); state.combo=0; state.comboPeak=0; state.uv=2;
+  state.hintsUsed=0; state.wrong=0; state.seconds=180; state.uvTarget=null;
+  state.screen='play'; draw(); }
 function mark(x,y){
-  const px=x>0.5?(x*1280-652)/620:(x*1280-8)/620, py=(y*420-8)/360;
-  const hit=state.changes.find(c=>!state.found.has(c.name)&&Math.hypot(c.x-px,c.y-py)<c.r+0.03);
-  if(hit){state.found.add(hit.name);state.combo++;state.comboPeak=Math.max(state.comboPeak,state.combo);
-    if(state.found.size===7)state.unlocked=Math.min(9,state.unlocked+1);}
-  else{state.wrong++;state.combo=0;state.credibility=Math.max(0,state.credibility+WRONG_CLICK_CREDIBILITY);}
-  hud(); drawBoard(ctx,img,state);
+  if(state.screen==='receipt'){ if(state.caseId<9) loadCase(state.caseId+1); return; }
+  const px=x*1280, py=y*480;
+  const ox=px>640?PANEL.right:PANEL.left;
+  const rx=(px-ox)/PANEL.w, ry=(py-PANEL.y)/PANEL.h;
+  const hit=state.changes.find(c=>!state.found.has(c.name)&&Math.hypot(c.x-rx,c.y-ry)<c.r+.02);
+  if(hit){ state.found.add(hit.name); state.combo++;
+    state.comboPeak=Math.max(state.comboPeak,state.combo);
+    if(state.uvTarget===hit.name) state.uvTarget=null;
+    if(state.found.size===7){ state.unlocked=Math.max(state.unlocked,state.caseId);
+      state.screen='receipt'; } }
+  else { state.wrong++; state.combo=0; // wrong click: -5% credibility, combo resets
+    state.credibility=Math.max(0,state.credibility+WRONG_CLICK_CREDIBILITY); }
+  draw();
 }
-function hint(){const c=spendUvHint(state); if(c){state.lens={x:(652+c.x*620)/1280,y:(8+c.y*360)/420};} hud(); drawBoard(ctx,img,state);}
-bindInput(canvas,state,mark,hint);
-img.onload=()=>{hud();drawBoard(ctx,img,state);};
-setInterval(()=>{if(state.seconds>0&&state.found.size<7){state.seconds--;hud();}},1000);
+function hint(){ const c=spendUvHint(state);
+  if(c) state.lens={x:(PANEL.right+c.x*PANEL.w)/1280,y:(PANEL.y+c.y*PANEL.h)/480};
+  draw(); }
+// Deterministic demo states so screenshots are captures of the running game:
+// ?demo=1 action, ?demo=2 UV hint spent, ?demo=3 solved, ?demo=4 receipt.
+function demo(n){
+  const names=state.changes.map(c=>c.name);
+  state.wrong=1; state.credibility=CREDIBILITY_START+WRONG_CLICK_CREDIBILITY; // 95%
+  if(n===1){ names.slice(0,3).forEach(s=>state.found.add(s));
+    state.combo=3; state.comboPeak=3; state.seconds=161; }
+  if(n===2){ names.slice(0,5).forEach(s=>state.found.add(s));
+    state.combo=5; state.comboPeak=5; state.seconds=118;
+    state.uv=1; state.hintsUsed=1; state.uvTarget=names[5];
+    const c=state.changes[5];
+    state.lens={x:(PANEL.right+c.x*PANEL.w)/1280,y:(PANEL.y+c.y*PANEL.h)/480}; }
+  if(n>=3){ names.forEach(s=>state.found.add(s));
+    state.combo=7; state.comboPeak=7; state.seconds=72;
+    state.uv=1; state.hintsUsed=1; state.unlocked=1;
+    if(n===4) state.screen='receipt'; }
+}
+bindInput(canvas,state,mark,hint,draw);
+img.onload=()=>{ const n=Number(new URLSearchParams(location.search).get('demo'));
+  if(n>=1&&n<=4) demo(n); draw(); };
+setInterval(()=>{ if(state.screen==='play'&&state.seconds>0&&!location.search.includes('demo')){
+  state.seconds--; draw(); } },1000);

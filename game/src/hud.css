@@ -1,1 +1,2 @@
-body{margin:0;background:#0c1622;color:#e8f2f8;font-family:Arial,sans-serif}header,footer{padding:8px 14px;font-weight:bold}canvas{display:block;margin:auto;max-width:100%}
+body{margin:0;background:#0c1622;display:flex;justify-content:center}
+canvas{display:block;max-width:100%}
