@@ -14,12 +14,13 @@ function recolor(ctx,img,ox,c){
   const o=off.getContext('2d');
   o.drawImage(img,c.x*1280-w/2*(1280/PANEL.w),c.y*720-h/2*(720/PANEL.h),
     w*(1280/PANEL.w),h*(720/PANEL.h),0,0,w,h);
-  o.globalCompositeOperation='hue'; o.fillStyle=c.color; o.fillRect(0,0,w,h);
+  o.globalCompositeOperation='color'; o.fillStyle=c.color; o.fillRect(0,0,w,h);
   o.globalCompositeOperation='destination-in';
-  o.beginPath(); o.ellipse(w/2,h/2,w/2,h/2,0,0,7); o.fill();
-  ctx.drawImage(off,x-w/2,y-h/2);
-  ctx.save(); ctx.globalAlpha=.30; ctx.fillStyle=c.color;
-  ctx.beginPath(); ctx.ellipse(x,y,w/2,h/2,0,0,7); ctx.fill(); ctx.restore();
+  if(c.shape==='shade'){ // trapezoid mask hugging the lamp shade
+    o.beginPath(); o.moveTo(w*.30,h*.05); o.lineTo(w*.70,h*.05);
+    o.lineTo(w*.98,h*.92); o.lineTo(w*.02,h*.92); o.closePath(); o.fill();
+  } else { o.beginPath(); o.ellipse(w/2,h/2,w*.46,h*.46,0,0,7); o.fill(); }
+  ctx.drawImage(off,x-w/2,y-h/2); // hue only, no alpha blob overlay
 }
 function patch(ctx,img,ox,c,dx,dy,w,h){ // cover with neighbouring painted pixels
   const [x,y]=P(ox,c);
@@ -37,10 +38,10 @@ function tamper(ctx,img,ox,c){
     for(const [sx,sy] of [[-14,-8],[10,-16],[16,6],[-8,12],[2,18]]) ctx.fillRect(x+sx,y+sy,2,2);
   }
   else if(c.kind==='tag'){ // evidence tag 4 -> 9
-    ctx.fillStyle='#f0e6c8'; ctx.beginPath(); ctx.ellipse(x,y,15,19,0,0,7); ctx.fill();
+    ctx.fillStyle='#f0e6c8'; ctx.beginPath(); ctx.ellipse(x,y,10,13,0,0,7); ctx.fill();
     ctx.strokeStyle='#8a6a3a'; ctx.lineWidth=2; ctx.stroke();
-    ctx.fillStyle='#3c2814'; ctx.font='bold 22px Arial'; ctx.textAlign='center';
-    ctx.fillText('9',x,y+8);
+    ctx.fillStyle='#3c2814'; ctx.font='bold 15px Arial'; ctx.textAlign='center';
+    ctx.fillText('9',x,y+5);
   }
   else if(c.kind==='key') patch(ctx,img,ox,c,0,.055,120,44); // empty tray
   else if(c.kind==='hat') patch(ctx,img,ox,c,-.09,0,86,80);
@@ -54,12 +55,12 @@ function tamper(ctx,img,ox,c){
     ctx.strokeStyle='rgba(240,248,255,.9)'; ctx.lineWidth=2;
     for(const a of [.4,1.6,2.9,4.2,5.5]){
       ctx.beginPath(); ctx.moveTo(x,y);
-      ctx.lineTo(x+Math.cos(a)*22,y+Math.sin(a)*16); ctx.stroke();
+      ctx.lineTo(x+Math.cos(a)*13,y+Math.sin(a)*10); ctx.stroke();
     }
   }
   else if(c.kind==='footprint'){ // muddy sole print: heel, arch, toes
-    ctx.save(); ctx.translate(x,y); ctx.rotate(-.5);
-    ctx.fillStyle='rgba(96,64,32,.88)';
+    ctx.save(); ctx.translate(x,y); ctx.rotate(-.5); ctx.scale(.62,.62);
+    ctx.fillStyle='rgba(70,44,20,.92)';
     ctx.beginPath(); ctx.ellipse(0,-16,15,24,0,0,7); ctx.fill();   // ball
     ctx.beginPath(); ctx.ellipse(0,20,11,13,0,0,7); ctx.fill();    // heel
     for(let i=0;i<5;i++){ ctx.beginPath();
@@ -109,9 +110,9 @@ export function drawBoard(ctx,img,state){
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,58,0,7); ctx.fill();
     ctx.strokeStyle='#d9a0ff'; ctx.lineWidth=4; ctx.setLineDash([8,6]);
     ctx.beginPath(); ctx.arc(x,y,44,0,7); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle='#2a1050'; ctx.beginPath(); ctx.roundRect(x-150,y-30,104,22,6); ctx.fill();
+    ctx.fillStyle='#2a1050'; ctx.beginPath(); ctx.roundRect(x-168,y-78,104,22,6); ctx.fill();
     ctx.fillStyle='#ecd9ff'; ctx.font='bold 13px Arial'; ctx.textAlign='center';
-    ctx.fillText('UV REVEALS IT',x-98,y-15);
+    ctx.fillText('UV REVEALS IT',x-116,y-63);
   }
   for(const c of state.changes) if(state.found.has(c.name)){
     for(const ox of [PANEL.left,PANEL.right]){
@@ -120,7 +121,8 @@ export function drawBoard(ctx,img,state){
       ctx.beginPath(); ctx.arc(x,y,34,0,7); ctx.stroke();
     }
     // name label, staggered so neighbouring labels never overlap
-    const [x,y]=P(PANEL.right,c), dy=(c.name==='TAG 4 TO 9')?52:-46;
+    const [x0,y]=P(PANEL.right,c), dy=(c.name==='TAG 4 TO 9'||c.name==='MOON GONE')?52:-46;
+    const x=x0+(c.name==='WATCH FACE CRACKED'?46:c.name==='GLOVE RECOLOURED'?-30:0);
     ctx.font='bold 12px Arial'; const w=ctx.measureText(c.name).width+16;
     ctx.fillStyle='#0a3c23'; ctx.beginPath();
     ctx.roundRect(x-w/2,y+dy-15,w,20,5); ctx.fill();
@@ -133,8 +135,19 @@ export function drawBoard(ctx,img,state){
   ctx.lineTo(state.lens.x*1280+52,state.lens.y*480+52); ctx.stroke();
   // bottom strip: keys, album, case map pips
   ctx.fillStyle='#e8f2f8'; ctx.font='bold 16px Arial'; ctx.textAlign='left';
-  ctx.fillText('KEYS: ARROWS MOVE - ENTER MARK - H UV HINT - WRONG CLICK -5% CRED',14,456);
-  ctx.fillText(`SUSPECT ALBUM ${state.unlocked}/9`,14,476);
+  ctx.fillText('KEYS: ARROWS MOVE - ENTER MARK - H UV HINT - WRONG CLICK -5% CRED',14,442);
+  ctx.fillText(`SUSPECT ALBUM ${state.unlocked}/9:`,14,466);
+  for(let i=0;i<9;i++){ const cx=196+i*62, on=i<state.unlocked;
+    ctx.fillStyle=on?'#f7efda':'#1c3049'; ctx.beginPath();
+    ctx.roundRect(cx,450,56,24,4); ctx.fill();
+    ctx.strokeStyle=on?'#f0c85a':'#33506e'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=on?'#8a2a2a':'#33506e'; ctx.beginPath();
+    ctx.arc(cx+11,459,5,0,7); ctx.fill(); // suspect silhouette head
+    ctx.beginPath(); ctx.ellipse(cx+11,472,7,5,0,Math.PI,0); ctx.fill();
+    ctx.fillStyle=on?'#241a0c':'#5a7a9a'; ctx.font='bold 8.5px Arial';
+    ctx.textAlign='left';
+    ctx.fillText(on?SUSPECTS[i].replace('The ','').toUpperCase():'LOCKED',cx+20,466);
+    ctx.font='bold 16px Arial'; }
   ctx.fillText('CASE MAP:',760,456);
   for(let i=0;i<9;i++){ ctx.fillStyle=i<state.caseId?'#ffdc50':'#33506e';
     ctx.beginPath(); ctx.roundRect(880+i*42,434,34,26,6); ctx.fill();

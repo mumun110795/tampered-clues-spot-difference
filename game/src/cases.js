@@ -2,20 +2,20 @@
 // evidence room with a different set of 7 changes drawn by render.js.
 const T = {
   moon:     {x:.707,y:.076,r:.055,kind:'moon',    name:'MOON GONE'},
-  lamp:     {x:.336,y:.438,r:.055,kind:'recolor', name:'LAMP RECOLOURED',  w:.085,h:.075,color:'#b04df0'},
+  lamp:     {x:.336,y:.438,r:.055,kind:'recolor', name:'LAMP RECOLOURED',  w:.090,h:.070,color:'#b04df0',shape:'shade'},
   tag:      {x:.594,y:.653,r:.050,kind:'tag',     name:'TAG 4 TO 9'},
   bottle:   {x:.648,y:.625,r:.055,kind:'recolor', name:'BOTTLE RECOLOURED',w:.045,h:.150,color:'#e03434'},
   key:      {x:.426,y:.785,r:.055,kind:'key',     name:'KEY MISSING'},
-  glove:    {x:.500,y:.861,r:.060,kind:'recolor', name:'GLOVE RECOLOURED', w:.110,h:.075,color:'#2fae4e'},
+  glove:    {x:.500,y:.855,r:.060,kind:'recolor', name:'GLOVE RECOLOURED', w:.175,h:.095,color:'#2fae4e'},
   umbrella: {x:.750,y:.861,r:.055,kind:'recolor', name:'UMBRELLA RECOLOURED',w:.055,h:.130,color:'#e08a1e'},
   clock:    {x:.426,y:.132,r:.050,kind:'clock',   name:'CLOCK HANDS MOVED'},
   hat:      {x:.516,y:.236,r:.055,kind:'hat',     name:'HAT MISSING'},
   mug:      {x:.316,y:.799,r:.045,kind:'recolor', name:'MUG RECOLOURED',   w:.045,h:.060,color:'#2e7fe0'},
   watch:    {x:.602,y:.875,r:.045,kind:'watch',   name:'WATCH FACE CRACKED'},
-  footprint:{x:.820,y:.895,r:.055,kind:'footprint',name:'FOOTPRINT ADDED'},
+  footprint:{x:.865,y:.905,r:.055,kind:'footprint',name:'FOOTPRINT ADDED'},
 };
 const SETS = [
-  ['moon','lamp','tag','bottle','key','glove','footprint'],
+  ['moon','lamp','tag','bottle','key','glove','watch'],
   ['clock','hat','mug','umbrella','watch','tag','moon'],
   ['lamp','key','glove','clock','bottle','footprint','hat'],
   ['tag','umbrella','moon','watch','mug','key','lamp'],
